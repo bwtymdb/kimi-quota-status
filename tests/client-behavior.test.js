@@ -49,7 +49,7 @@ function findByClass(node, className) {
   return undefined
 }
 
-function createHarness() {
+function createHarness({ legacyTimer = false } = {}) {
   let component, registration, translations
   let readHandler = async () => ({ ok: true, value: snapshot() })
   const calls = [], intervals = [], effects = []
@@ -63,8 +63,20 @@ function createHarness() {
       },
     },
   }
+  const timerService = {
+    interval(callback, ms) {
+      intervals.push({ callback, ms })
+      return () => { disposed.timer += 1 }
+    },
+  }
+  const usedTimerServices = []
   const child = {
     remote,
+    get(name) {
+      if (name === 'std:timer' && !legacyTimer) { usedTimerServices.push(name); return timerService }
+      if (name === 'timer' && legacyTimer) { usedTimerServices.push(name); return timerService }
+      return undefined
+    },
     effect(callback) { effects.push(callback()) },
     locale: {
       register(_ns, resources) {
@@ -83,12 +95,6 @@ function createHarness() {
         registration = options
         component = quotaStatus
         return () => { disposed.slot += 1 }
-      },
-    },
-    timer: {
-      interval(callback, ms) {
-        intervals.push({ callback, ms })
-        return () => { disposed.timer += 1 }
       },
     },
   }
@@ -113,6 +119,7 @@ function createHarness() {
     setRead(handler) { readHandler = handler },
     button() { return findByClass(component(), 'kimi-quota-status') },
     announcement() { return findByClass(component(), 'kimi-quota-status__sr-only').children[0] },
+    usedTimerServices,
   }
 }
 
@@ -179,6 +186,18 @@ test('timer refreshes automatically and cleanup blocks all later work', async ()
   await flush()
   assert.deepEqual(harness.calls.map(call => call.force), [false, false])
   assert.equal(harness.announcement(), announcement)
+})
+
+test('prefers std:timer on newer DSH and falls back to legacy timer on older DSH', async () => {
+  const modern = createHarness()
+  await modern.client.apply(modern.ctx)
+  assert.deepEqual(modern.usedTimerServices, ['std:timer'])
+  assert.equal(modern.intervals.length, 1)
+
+  const legacy = createHarness({ legacyTimer: true })
+  await legacy.client.apply(legacy.ctx)
+  assert.deepEqual(legacy.usedTimerServices, ['timer'])
+  assert.equal(legacy.intervals.length, 1)
 })
 
 test('monthly click opts in once while later manual and timer reads do not force it', async () => {

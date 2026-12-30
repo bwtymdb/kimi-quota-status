@@ -88,7 +88,7 @@ test('publication metadata includes package ownership, compatibility, repository
   assert.equal(manifest.name, '@bwtymdb/kimi-quota-status')
   assert.equal(manifest.private, false)
   assert.equal(manifest.license, 'MIT')
-  assert.equal(manifest.engines.dsh, '>=0.2.2-rc.5 <0.3.0-0')
+  assert.equal(manifest.engines.dsh, '>=0.2.2-rc.5 <0.6.0-0')
   assert.equal(manifest.repository.type, 'git')
   assert.equal(manifest.repository.url, 'git+https://github.com/bwtymdb/kimi-quota-status.git')
   assert.equal(manifest.homepage, 'https://github.com/bwtymdb/kimi-quota-status#readme')
