@@ -192,7 +192,7 @@ async function apply(ctx) {
   const unmountRemote = await ctx.remote.$mount(TYPERT_REMOTE)
   const lifetime = new AbortController(); let disposed = false, ui
   try {
-    ui = ctx.inject(['remote.kimiQuota','slots','locale','timer'], child => {
+    ui = ctx.inject(['remote.kimiQuota','slots','locale'], child => {
       child.effect(() => child.locale.register(NS,{en,zh}), 'kimi-quota: locale')
       const store = createStore(), t = child.locale.bind(NS)
       let current, currentMonthly = false, sequence = 0
@@ -268,7 +268,8 @@ async function apply(ctx) {
       child.effect(() => child.slots.inject('conversation.composer.dock',() => child.slots.register({
         name:'conversation.composer.dock',id:'kimi-quota',order:2,
       },QuotaStatus)), 'kimi-quota: dock')
-      child.effect(() => child.timer.interval(()=>{void refresh(false)},60_000), 'kimi-quota: refresh timer')
+      const timer = child.get('std:timer') ?? child.get('timer')
+      child.effect(() => timer.interval(()=>{void refresh(false)},60_000), 'kimi-quota: refresh timer')
       void refresh(false)
     })
     await ui
@@ -277,7 +278,7 @@ async function apply(ctx) {
   }
   return async () => { disposed=true; lifetime.abort(); await ui.dispose(); await unmountRemote() }
 }
-module.exports = { inject:['remote','slots','locale','timer'], apply }
+module.exports = { inject:['remote','slots','locale'], apply }
 
     },
     }
